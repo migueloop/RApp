@@ -4,14 +4,23 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
+import { Segments } from '@/components/Segments';
 import { Stats } from '@/components/Stats';
-import { DAY_OPTIONS, useSession } from '@/lib/session';
+import { useStrings } from '@/lib/i18n';
+import { DAY_OPTIONS, useSession, type Language } from '@/lib/session';
 import { colors, radius } from '@/lib/theme';
 
 const SITE_URL = 'https://retroachievements.org';
 
+// Cada idioma se muestra con su propio nombre para poder encontrarlo siempre.
+const LANGUAGES: { value: Language; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Español' },
+];
+
 export default function ProfileScreen() {
-  const { credentials, profile, days, setDays, signOut } = useSession();
+  const { credentials, profile, days, setDays, language, setLanguage, signOut } = useSession();
+  const { profile: strings } = useStrings();
   if (!credentials) return null;
   const username = profile?.username ?? credentials.username;
 
@@ -23,7 +32,7 @@ export default function ProfileScreen() {
           <Text style={styles.username}>{username}</Text>
           {profile?.motto ? <Text style={styles.motto}>{profile.motto}</Text> : null}
           {profile ? (
-            <Text style={styles.muted}>Miembro desde {profile.memberSince.getFullYear()}</Text>
+            <Text style={styles.muted}>{strings.memberSince(profile.memberSince.getFullYear())}</Text>
           ) : null}
         </View>
 
@@ -36,33 +45,29 @@ export default function ProfileScreen() {
         />
 
         <View style={styles.section}>
-          <Text style={styles.heading}>Logros que se muestran en Inicio</Text>
-          <View accessibilityRole="radiogroup" style={styles.segments}>
-            {DAY_OPTIONS.map((option) => {
-              const selected = option === days;
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  onPress={() => void setDays(option)}
-                  style={[styles.segment, selected && styles.segmentSelected]}
-                >
-                  <Text style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}>
-                    {option} días
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Text style={styles.heading}>{strings.periodHeading}</Text>
+          <Segments
+            options={DAY_OPTIONS.map((value) => ({ value, label: strings.days(value) }))}
+            selected={days}
+            onSelect={(value) => void setDays(value)}
+          />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>Cuenta</Text>
+          <Text style={styles.heading}>{strings.language}</Text>
+          <Segments
+            options={LANGUAGES}
+            selected={language}
+            onSelect={(value) => void setLanguage(value)}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.heading}>{strings.account}</Text>
           <View style={styles.menu}>
             <MenuRow
               icon="globe-outline"
-              label="Ver mi perfil en la web"
+              label={strings.viewOnWeb}
               onPress={() =>
                 void Linking.openURL(`${SITE_URL}/user/${encodeURIComponent(username)}`)
               }
@@ -71,7 +76,7 @@ export default function ProfileScreen() {
             <MenuRow
               danger
               icon="log-out-outline"
-              label="Cerrar sesión"
+              label={strings.signOut}
               onPress={() => void signOut()}
             />
           </View>
@@ -111,22 +116,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 14 },
   section: { gap: 12 },
   heading: { color: colors.heading, fontSize: 16, fontWeight: '700' },
-  segments: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.control,
-    backgroundColor: colors.sunken,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.badge,
-  },
-  segmentSelected: { backgroundColor: colors.primary },
-  segmentLabel: { color: colors.text, fontSize: 15 },
-  segmentLabelSelected: { color: colors.sunken, fontWeight: '700' },
   menu: { borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' },
   menuRow: {
     minHeight: 56,

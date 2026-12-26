@@ -1,14 +1,13 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Achievement } from '@/lib/api';
+import { useStrings } from '@/lib/i18n';
 import { colors, radius } from '@/lib/theme';
-
-const formatTime = (date: Date) =>
-  date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 export function AchievementCard({ achievement }: { achievement: Achievement }) {
   const { title, description, points, hardcore, unlockedAt, badgeUrl, gameTitle, consoleName } =
     achievement;
+  const { locale, home } = useStrings();
   return (
     <View style={styles.card}>
       <Image
@@ -19,14 +18,14 @@ export function AchievementCard({ achievement }: { achievement: Achievement }) {
       <View style={styles.body}>
         <View style={styles.row}>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.points}>{points} pts</Text>
+          <Text style={styles.points}>{home.pointsShort(points)}</Text>
         </View>
         <Text style={styles.description}>{description}</Text>
         <Text style={styles.game}>
           {gameTitle} · {consoleName}
         </Text>
         <Text style={styles.meta}>
-          {formatTime(unlockedAt)}
+          {unlockedAt.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
           {hardcore ? <Text style={styles.hardcore}> · Hardcore</Text> : null}
         </Text>
       </View>

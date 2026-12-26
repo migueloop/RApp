@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
+import { useStrings } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
 export default function TabLayout() {
+  const { tabs } = useStrings();
   return (
     <Tabs
       screenOptions={{
@@ -19,7 +21,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
+          title: tabs.home,
           tabBarIcon: ({ focused, size }) => (
             <Ionicons
               name={focused ? 'trophy' : 'trophy-outline'}
@@ -32,7 +34,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="perfil"
         options={{
-          title: 'Perfil',
+          title: tabs.profile,
           tabBarIcon: ({ focused, size }) => (
             <Ionicons
               name={focused ? 'person' : 'person-outline'}

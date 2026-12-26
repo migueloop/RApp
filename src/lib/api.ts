@@ -53,8 +53,17 @@ type RawProfile = {
 // La API devuelve las fechas en UTC con el formato "2023-12-27 16:04:50".
 const parseUtc = (date: string) => new Date(`${date.replace(' ', 'T')}Z`);
 
-/** Error con un mensaje que se puede enseñar tal cual al usuario. */
-export class ApiError extends Error {}
+export type ApiErrorCode = 'invalidKey' | 'userNotFound' | 'rateLimited' | 'server' | 'network';
+
+export class ApiError extends Error {
+  constructor(readonly code: ApiErrorCode) {
+    super(code);
+  }
+}
+
+/** Código del error, que cada pantalla traduce al idioma elegido. */
+export const errorCode = (error: unknown): ApiErrorCode | 'unknown' =>
+  error instanceof ApiError ? error.code : 'unknown';
 
 // La API exige la clave en la URL (parámetro "y"): no registrar nunca la URL ni el error original.
 async function get<T>(endpoint: string, params: Record<string, string>): Promise<T> {
@@ -68,18 +77,14 @@ async function get<T>(endpoint: string, params: Record<string, string>): Promise
     const response = await fetch(`${API_URL}/${endpoint}.php?${query}`, {
       signal: controller.signal,
     });
-    if (response.status === 401) throw new ApiError('La API key no es válida.');
-    if (response.status === 404) throw new ApiError('No existe ese usuario.');
-    if (response.status === 429) {
-      throw new ApiError('Demasiadas peticiones. Espera un momento y vuelve a intentarlo.');
-    }
-    if (!response.ok) {
-      throw new ApiError(`RetroAchievements ha respondido con un error (${response.status}).`);
-    }
+    if (response.status === 401) throw new ApiError('invalidKey');
+    if (response.status === 404) throw new ApiError('userNotFound');
+    if (response.status === 429) throw new ApiError('rateLimited');
+    if (!response.ok) throw new ApiError('server');
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError('No se ha podido conectar con RetroAchievements.');
+    throw new ApiError('network');
   } finally {
     clearTimeout(timer);
   }

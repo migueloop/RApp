@@ -13,7 +13,13 @@ import { AchievementCard } from '@/components/AchievementCard';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Stats } from '@/components/Stats';
-import { getRecentAchievements, type Achievement, type Credentials } from '@/lib/api';
+import {
+  errorCode,
+  getRecentAchievements,
+  type Achievement,
+  type Credentials,
+} from '@/lib/api';
+import { useStrings, type Strings } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
@@ -34,8 +40,10 @@ export default function HomeScreen() {
 
 function AchievementList({ credentials, days }: { credentials: Credentials; days: number }) {
   const { profile, refreshProfile } = useSession();
+  const strings = useStrings();
+  const { home, errors } = strings;
   const [achievements, setAchievements] = useState<Achievement[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<keyof typeof errors | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
@@ -45,7 +53,7 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
           setAchievements(result);
           setError(null);
         },
-        (cause: Error) => setError(cause.message),
+        (cause: unknown) => setError(errorCode(cause)),
       ),
     [credentials, days],
   );
@@ -64,7 +72,7 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
   return (
     <SectionList
       contentContainerStyle={styles.list}
-      sections={groupByDay(achievements ?? [])}
+      sections={groupByDay(achievements ?? [], strings)}
       keyExtractor={(item) => `${item.id}-${item.hardcore}`}
       renderItem={({ item }) => <AchievementCard achievement={item} />}
       renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
@@ -75,27 +83,27 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
             <Avatar url={profile?.avatarUrl} size={48} />
             <View style={styles.flex}>
               <Text style={styles.username}>{profile?.username ?? credentials.username}</Text>
-              <Text style={styles.subtitle}>Logros de los últimos {days} días</Text>
+              <Text style={styles.subtitle}>{home.period(days)}</Text>
             </View>
           </View>
           <Stats
             items={[
-              { label: 'Logros', value: achievements?.length },
+              { label: home.achievements, value: achievements?.length },
               {
-                label: 'Puntos ganados',
+                label: home.points,
                 value: achievements?.reduce((total, { points }) => total + points, 0),
               },
               {
-                label: 'Juegos',
+                label: home.games,
                 value: achievements ? new Set(achievements.map((item) => item.gameId)).size : undefined,
               },
             ]}
           />
           {error ? (
             <View style={styles.notice}>
-              <Text style={styles.error}>{error}</Text>
+              <Text style={styles.error}>{errors[error]}</Text>
               <Button
-                label={refreshing ? 'Cargando…' : 'Reintentar'}
+                label={refreshing ? home.loading : home.retry}
                 disabled={refreshing}
                 variant="outline"
                 onPress={() => void refresh()}
@@ -106,7 +114,7 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
       }
       ListEmptyComponent={
         achievements ? (
-          <Text style={styles.empty}>No hay logros en este periodo. Puedes ampliarlo en Perfil.</Text>
+          <Text style={styles.empty}>{home.empty}</Text>
         ) : error ? undefined : (
           <ActivityIndicator color={colors.primary} size="large" style={styles.loading} />
         )
@@ -124,10 +132,10 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
   );
 }
 
-function groupByDay(achievements: Achievement[]) {
+function groupByDay(achievements: Achievement[], strings: Strings) {
   const sections: { title: string; data: Achievement[] }[] = [];
   for (const achievement of achievements) {
-    const title = dayTitle(achievement.unlockedAt);
+    const title = dayTitle(achievement.unlockedAt, strings);
     const last = sections.at(-1);
     if (last?.title === title) last.data.push(achievement);
     else sections.push({ title, data: [achievement] });
@@ -135,13 +143,13 @@ function groupByDay(achievements: Achievement[]) {
   return sections;
 }
 
-function dayTitle(date: Date): string {
+function dayTitle(date: Date, { home, locale }: Strings): string {
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Hoy';
-  if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (date.toDateString() === today.toDateString()) return home.today;
+  if (date.toDateString() === yesterday.toDateString()) return home.yesterday;
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 const styles = StyleSheet.create({

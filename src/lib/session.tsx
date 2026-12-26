@@ -5,6 +5,9 @@ import { readItem, removeItem, writeItem } from './storage';
 
 const CREDENTIALS_KEY = 'credentials';
 const DAYS_KEY = 'days';
+const LANGUAGE_KEY = 'language';
+
+export type Language = 'en' | 'es';
 
 export const DAY_OPTIONS = [7, 30, 365] as const;
 const DEFAULT_DAYS = 30;
@@ -14,11 +17,13 @@ type Session = {
   credentials: Credentials | null;
   profile: Profile | null;
   days: number;
+  language: Language;
   /** Comprueba los datos con la API y, si son válidos, los guarda. */
   signIn: (credentials: Credentials) => Promise<void>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
   setDays: (days: number) => Promise<void>;
+  setLanguage: (language: Language) => Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -28,14 +33,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [days, setDaysState] = useState<number>(DEFAULT_DAYS);
+  const [language, setLanguageState] = useState<Language>('en');
 
   useEffect(() => {
     async function restore() {
       try {
-        const [savedCredentials, savedDays] = await Promise.all([
+        const [savedCredentials, savedDays, savedLanguage] = await Promise.all([
           readItem(CREDENTIALS_KEY),
           readItem(DAYS_KEY),
+          readItem(LANGUAGE_KEY),
         ]);
+        if (savedLanguage === 'en' || savedLanguage === 'es') setLanguageState(savedLanguage);
         if (savedDays) setDaysState(Number(savedDays));
         if (savedCredentials) {
           const saved = JSON.parse(savedCredentials) as Credentials;
@@ -57,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     credentials,
     profile,
     days,
+    language,
     async signIn(next) {
       const verified = await getProfile(next);
       await writeItem(CREDENTIALS_KEY, JSON.stringify(next));
@@ -74,6 +83,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async setDays(next) {
       setDaysState(next);
       await writeItem(DAYS_KEY, String(next));
+    },
+    async setLanguage(next) {
+      setLanguageState(next);
+      await writeItem(LANGUAGE_KEY, next);
     },
   };
 

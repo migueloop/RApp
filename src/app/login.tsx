@@ -14,6 +14,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { errorCode } from '@/lib/api';
+import { useStrings } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { colors, radius } from '@/lib/theme';
 
@@ -21,10 +23,11 @@ const SETTINGS_URL = 'https://retroachievements.org/settings';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
+  const { login, errors } = useStrings();
   const [username, setUsername] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<keyof typeof errors | null>(null);
   const [busy, setBusy] = useState(false);
   const keyInput = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -37,7 +40,7 @@ export default function LoginScreen() {
     try {
       await signIn({ username: username.trim(), apiKey: apiKey.trim() });
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(errorCode(cause));
       setBusy(false);
     }
   }
@@ -51,15 +54,15 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
             <Ionicons name="trophy" color={colors.secondary} size={48} />
-            <Text style={styles.title}>Inicia sesión</Text>
-            <Text style={styles.text}>Entra con tu cuenta de RetroAchievements.</Text>
+            <Text style={styles.title}>{login.title}</Text>
+            <Text style={styles.text}>{login.intro}</Text>
           </View>
 
           <View style={styles.form}>
             <View style={styles.field}>
-              <Text style={styles.label}>Usuario</Text>
+              <Text style={styles.label}>{login.username}</Text>
               <TextInput
-                accessibilityLabel="Usuario"
+                accessibilityLabel={login.username}
                 autoCapitalize="none"
                 autoComplete="username"
                 autoCorrect={false}
@@ -72,11 +75,11 @@ export default function LoginScreen() {
               />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>API key</Text>
+              <Text style={styles.label}>{login.apiKey}</Text>
               <View>
                 <TextInput
                   ref={keyInput}
-                  accessibilityLabel="API key"
+                  accessibilityLabel={login.apiKey}
                   autoCapitalize="none"
                   autoCorrect={false}
                   onChangeText={setApiKey}
@@ -87,7 +90,7 @@ export default function LoginScreen() {
                   value={apiKey}
                 />
                 <Pressable
-                  accessibilityLabel={showKey ? 'Ocultar la clave' : 'Mostrar la clave'}
+                  accessibilityLabel={showKey ? login.hideKey : login.showKey}
                   accessibilityRole="button"
                   onPress={() => setShowKey(!showKey)}
                   style={styles.reveal}
@@ -99,17 +102,15 @@ export default function LoginScreen() {
                   />
                 </Pressable>
               </View>
-              <Text style={styles.hint}>
-                No es tu contraseña. La encuentras en los ajustes de la web, en «Keys».
-              </Text>
+              <Text style={styles.hint}>{login.hint}</Text>
             </View>
             {error ? (
               <Text accessibilityRole="alert" style={styles.error}>
-                {error}
+                {errors[error]}
               </Text>
             ) : null}
             <Button
-              label={busy ? 'Comprobando…' : 'Entrar'}
+              label={busy ? login.checking : login.submit}
               disabled={!ready}
               onPress={() => void submit()}
             />
@@ -118,7 +119,7 @@ export default function LoginScreen() {
               onPress={() => void Linking.openURL(SETTINGS_URL)}
               style={styles.linkRow}
             >
-              <Text style={styles.link}>Abrir mis ajustes en la web</Text>
+              <Text style={styles.link}>{login.openSettings}</Text>
               <Ionicons name="open-outline" color={colors.secondary} size={18} />
             </Pressable>
           </View>

@@ -13,7 +13,9 @@ npx expo start
 
 - **Login**: usuario y API key de RetroAchievements, comprobados con la API antes de guardarlos.
 - **Inicio**: logros desbloqueados recientemente.
-- **Perfil**: puntos, periodo de los logros y cierre de sesión.
+- **Perfil**: puntos, periodo de los logros, idioma y cierre de sesión.
+
+La app está en inglés por defecto y también en español. Los textos están en `src/lib/i18n.ts`.
 
 ## API key
 
