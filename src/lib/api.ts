@@ -12,6 +12,7 @@ export type Achievement = {
   hardcore: boolean;
   unlockedAt: Date;
   badgeUrl: string;
+  gameId: number;
   gameTitle: string;
   consoleName: string;
 };
@@ -21,6 +22,8 @@ export type Profile = {
   avatarUrl: string;
   points: number;
   softcorePoints: number;
+  retroPoints: number;
+  memberSince: Date;
   motto: string;
 };
 
@@ -32,6 +35,7 @@ type RawAchievement = {
   Description: string;
   Points: number;
   BadgeURL: string;
+  GameID: number;
   GameTitle: string;
   ConsoleName: string;
 };
@@ -41,8 +45,13 @@ type RawProfile = {
   UserPic: string;
   TotalPoints: number;
   TotalSoftcorePoints: number;
+  TotalTruePoints: number;
+  MemberSince: string;
   Motto: string | null;
 };
+
+// La API devuelve las fechas en UTC con el formato "2023-12-27 16:04:50".
+const parseUtc = (date: string) => new Date(`${date.replace(' ', 'T')}Z`);
 
 /** Error con un mensaje que se puede enseñar tal cual al usuario. */
 export class ApiError extends Error {}
@@ -92,8 +101,9 @@ export async function getRecentAchievements(
       description: item.Description,
       points: item.Points,
       hardcore: Boolean(item.HardcoreMode),
-      unlockedAt: new Date(`${item.Date.replace(' ', 'T')}Z`), // la API devuelve UTC
+      unlockedAt: parseUtc(item.Date),
       badgeUrl: MEDIA_URL + item.BadgeURL,
+      gameId: item.GameID,
       gameTitle: item.GameTitle,
       consoleName: item.ConsoleName,
     }))
@@ -107,6 +117,8 @@ export async function getProfile({ username, apiKey }: Credentials): Promise<Pro
     avatarUrl: MEDIA_URL + raw.UserPic,
     points: raw.TotalPoints,
     softcorePoints: raw.TotalSoftcorePoints,
+    retroPoints: raw.TotalTruePoints,
+    memberSince: parseUtc(raw.MemberSince),
     motto: raw.Motto ?? '',
   };
 }

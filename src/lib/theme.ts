@@ -14,3 +14,5 @@ export const colors = {
   divider: '#5A5A5A', // --divider-color
   danger: '#F87171',
 } as const;
+
+export const radius = { card: 16, control: 12, badge: 8 } as const;
