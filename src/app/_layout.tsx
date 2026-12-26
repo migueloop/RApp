@@ -18,6 +18,8 @@ export default function RootLayout() {
           tabBarStyle: { backgroundColor: colors.sunken, borderTopColor: colors.highlight },
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.muted,
+          tabBarIconStyle: { height: 26 },
+          tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
         }}
       >
         <Tabs.Screen
