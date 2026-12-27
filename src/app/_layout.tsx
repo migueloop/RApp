@@ -14,17 +14,16 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { loading, credentials } = useSession();
+  const { loading, username } = useSession();
   if (loading) return null;
-  const signedIn = credentials !== null;
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={username !== null}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={username === null}>
         <Stack.Screen name="login" />
       </Stack.Protected>
     </Stack>

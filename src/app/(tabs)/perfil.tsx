@@ -19,10 +19,10 @@ const LANGUAGES: { value: Language; label: string }[] = [
 ];
 
 export default function ProfileScreen() {
-  const { credentials, profile, days, setDays, language, setLanguage, signOut } = useSession();
+  const { username: savedUsername, profile, days, setDays, language, setLanguage, clearUser } = useSession();
   const { profile: strings } = useStrings();
-  if (!credentials) return null;
-  const username = profile?.username ?? credentials.username;
+  if (!savedUsername) return null;
+  const username = profile?.username ?? savedUsername;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
@@ -74,10 +74,9 @@ export default function ProfileScreen() {
             />
             <View style={styles.separator} />
             <MenuRow
-              danger
-              icon="log-out-outline"
-              label={strings.signOut}
-              onPress={() => void signOut()}
+              icon="swap-horizontal-outline"
+              label={strings.switchUser}
+              onPress={() => void clearUser()}
             />
           </View>
         </View>
@@ -90,19 +89,17 @@ type MenuRowProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
   onPress: () => void;
-  danger?: boolean;
 };
 
-function MenuRow({ icon, label, onPress, danger = false }: MenuRowProps) {
-  const color = danger ? colors.danger : colors.heading;
+function MenuRow({ icon, label, onPress }: MenuRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
     >
-      <Ionicons name={icon} color={color} size={22} />
-      <Text style={[styles.menuLabel, { color }]}>{label}</Text>
+      <Ionicons name={icon} color={colors.heading} size={22} />
+      <Text style={styles.menuLabel}>{label}</Text>
     </Pressable>
   );
 }
@@ -125,6 +122,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   menuRowPressed: { backgroundColor: colors.highlight },
-  menuLabel: { fontSize: 16 },
+  menuLabel: { color: colors.heading, fontSize: 16 },
   separator: { height: 1, marginLeft: 52, backgroundColor: colors.highlight },
 });

@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 // SecureStore cifra los datos en Android e iOS y no existe en web.
-// En web los datos solo viven en memoria, para no dejar la API key en el navegador.
+// En web los datos solo viven en memoria, para no dejar nada en el navegador.
 const memory = new Map<string, string>();
 const isWeb = Platform.OS === 'web';
 

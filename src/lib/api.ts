@@ -1,8 +1,12 @@
+// Todas las peticiones pasan por este archivo. Para usar un servidor propio u OAuth en lugar
+// de la clave compartida solo hay que cambiar get().
 const API_URL = 'https://retroachievements.org/API';
 const MEDIA_URL = 'https://media.retroachievements.org';
 const TIMEOUT_MS = 20_000;
 
-export type Credentials = { username: string; apiKey: string };
+// Clave única de la app, que Expo incluye al compilar desde .env.local (ver .env.example).
+// Queda dentro del build y se puede extraer: tiene que ser la de una cuenta dedicada.
+const API_KEY = process.env.EXPO_PUBLIC_RA_API_KEY;
 
 export type Achievement = {
   id: number;
@@ -53,7 +57,7 @@ type RawProfile = {
 // La API devuelve las fechas en UTC con el formato "2023-12-27 16:04:50".
 const parseUtc = (date: string) => new Date(`${date.replace(' ', 'T')}Z`);
 
-export type ApiErrorCode = 'invalidKey' | 'userNotFound' | 'rateLimited' | 'server' | 'network';
+export type ApiErrorCode = 'appKey' | 'userNotFound' | 'rateLimited' | 'server' | 'network';
 
 export class ApiError extends Error {
   constructor(readonly code: ApiErrorCode) {
@@ -67,7 +71,8 @@ export const errorCode = (error: unknown): ApiErrorCode | 'unknown' =>
 
 // La API exige la clave en la URL (parámetro "y"): no registrar nunca la URL ni el error original.
 async function get<T>(endpoint: string, params: Record<string, string>): Promise<T> {
-  const query = Object.entries(params)
+  if (!API_KEY) throw new ApiError('appKey');
+  const query = Object.entries({ ...params, y: API_KEY })
     .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
     .join('&');
   const controller = new AbortController();
@@ -77,7 +82,7 @@ async function get<T>(endpoint: string, params: Record<string, string>): Promise
     const response = await fetch(`${API_URL}/${endpoint}.php?${query}`, {
       signal: controller.signal,
     });
-    if (response.status === 401) throw new ApiError('invalidKey');
+    if (response.status === 401) throw new ApiError('appKey');
     if (response.status === 404) throw new ApiError('userNotFound');
     if (response.status === 429) throw new ApiError('rateLimited');
     if (!response.ok) throw new ApiError('server');
@@ -91,12 +96,11 @@ async function get<T>(endpoint: string, params: Record<string, string>): Promise
 }
 
 export async function getRecentAchievements(
-  { username, apiKey }: Credentials,
+  username: string,
   days: number,
 ): Promise<Achievement[]> {
   const raw = await get<RawAchievement[]>('API_GetUserRecentAchievements', {
     u: username,
-    y: apiKey,
     m: String(days * 24 * 60),
   });
   return raw
@@ -115,8 +119,8 @@ export async function getRecentAchievements(
     .sort((a, b) => b.unlockedAt.getTime() - a.unlockedAt.getTime());
 }
 
-export async function getProfile({ username, apiKey }: Credentials): Promise<Profile> {
-  const raw = await get<RawProfile>('API_GetUserProfile', { u: username, y: apiKey });
+export async function getProfile(username: string): Promise<Profile> {
+  const raw = await get<RawProfile>('API_GetUserProfile', { u: username });
   return {
     username: raw.User,
     avatarUrl: MEDIA_URL + raw.UserPic,

@@ -13,32 +13,23 @@ import { AchievementCard } from '@/components/AchievementCard';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Stats } from '@/components/Stats';
-import {
-  errorCode,
-  getRecentAchievements,
-  type Achievement,
-  type Credentials,
-} from '@/lib/api';
+import { errorCode, getRecentAchievements, type Achievement } from '@/lib/api';
 import { useStrings, type Strings } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
 export default function HomeScreen() {
-  const { credentials, days } = useSession();
-  if (!credentials) return null;
+  const { username, days } = useSession();
+  if (!username) return null;
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
       {/* La key reinicia la lista al cambiar de usuario o de periodo. */}
-      <AchievementList
-        key={`${credentials.username}-${days}`}
-        credentials={credentials}
-        days={days}
-      />
+      <AchievementList key={`${username}-${days}`} username={username} days={days} />
     </SafeAreaView>
   );
 }
 
-function AchievementList({ credentials, days }: { credentials: Credentials; days: number }) {
+function AchievementList({ username, days }: { username: string; days: number }) {
   const { profile, refreshProfile } = useSession();
   const strings = useStrings();
   const { home, errors } = strings;
@@ -48,14 +39,14 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
 
   const load = useCallback(
     () =>
-      getRecentAchievements(credentials, days).then(
+      getRecentAchievements(username, days).then(
         (result) => {
           setAchievements(result);
           setError(null);
         },
         (cause: unknown) => setError(errorCode(cause)),
       ),
-    [credentials, days],
+    [username, days],
   );
 
   useEffect(() => {
@@ -82,7 +73,7 @@ function AchievementList({ credentials, days }: { credentials: Credentials; days
           <View style={styles.user}>
             <Avatar url={profile?.avatarUrl} size={48} />
             <View style={styles.flex}>
-              <Text style={styles.username}>{profile?.username ?? credentials.username}</Text>
+              <Text style={styles.username}>{profile?.username ?? username}</Text>
               <Text style={styles.subtitle}>{home.period(days)}</Text>
             </View>
           </View>
